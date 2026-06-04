@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Start — Ishaan</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0f14;color:#f0f2f8;font-family:'Inter',sans-serif;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:48px 56px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;max-width:1100px;margin:0 auto;width:100%}
+.left{display:flex;flex-direction:column;gap:32px}
+.right{display:flex;flex-direction:column;gap:28px}
+
+/* Date + greeting */
+.greeting{font-size:2.6rem;font-weight:800;line-height:1.15;letter-spacing:-.5px}
+.date-line{font-size:.95rem;color:#6b7280;margin-top:6px;font-weight:500}
+.motivational{font-size:1rem;color:#9ca3af;margin-top:4px;font-style:italic}
+
+/* Tasks */
+.section-label{font-size:.65rem;font-weight:700;letter-spacing:2px;color:#4b5563;text-transform:uppercase;margin-bottom:12px}
+.task-item{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #1f2937}
+.task-item:last-child{border-bottom:none}
+.tbox{width:20px;height:20px;border-radius:5px;border:1.5px solid #374151;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:all .2s;cursor:pointer}
+.tbox.done{background:#16a34a;border-color:#16a34a;color:#fff}
+.tname{font-size:1rem;font-weight:600}
+.tname.done{text-decoration:line-through;color:#4b5563}
+
+/* Rivalry */
+.rival-block{background:#111318;border:1px solid #1f2937;border-radius:14px;padding:20px 22px}
+.rival-title{font-size:.65rem;font-weight:700;letter-spacing:2px;color:#4b5563;margin-bottom:14px;text-transform:uppercase}
+.rival-scores{display:flex;justify-content:space-between;margin-bottom:10px}
+.rs-you{font-size:2rem;font-weight:800;color:#3b82f6}
+.rs-vs{font-size:.85rem;color:#4b5563;align-self:center}
+.rs-them{font-size:2rem;font-weight:800;color:#ef4444}
+.rs-label{font-size:.65rem;color:#6b7280;margin-top:2px}
+.rv-track{height:8px;background:#1f2937;border-radius:4px;overflow:hidden;display:flex}
+.rv-you{background:#3b82f6;border-radius:4px 0 0 4px;transition:width .5s ease}
+.rv-them{background:#ef4444;border-radius:0 4px 4px 0;transition:width .5s ease}
+.rival-msg{font-size:.82rem;color:#6b7280;margin-top:10px;font-style:italic}
+
+/* Streak */
+.streak-block{background:#111318;border:1px solid #1f2937;border-radius:14px;padding:20px 22px}
+.streak-num{font-size:3rem;font-weight:800;color:#f59e0b;line-height:1}
+.streak-label{font-size:.82rem;color:#6b7280;margin-top:4px}
+
+/* Open button */
+.open-btn{display:inline-block;background:#1d4ed8;color:#fff;font-weight:700;font-size:.95rem;padding:16px 32px;border-radius:12px;text-decoration:none;transition:all .2s;letter-spacing:.3px;text-align:center}
+.open-btn:hover{background:#1e40af;transform:translateY(-1px)}
+
+/* Score pills */
+.pill-row{display:flex;gap:10px;flex-wrap:wrap}
+.cpill{padding:8px 14px;border-radius:50px;font-size:.78rem;font-weight:600}
+.p-green{background:#052e16;color:#4ade80}
+.p-amber{background:#1c1004;color:#fbbf24}
+.p-red{background:#1c0505;color:#f87171}
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="left">
+    <div>
+      <div class="greeting" id="greeting"></div>
+      <div class="date-line" id="dateline"></div>
+      <div class="motivational" id="motivational"></div>
+    </div>
+
+    <div>
+      <div class="section-label">⚔️ Today vs Rival</div>
+      <div class="rival-block" id="rival-block">
+        <div style="color:#4b5563;font-size:.85rem">Set up your rival in the planner →</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">🔥 Top Habit Streak</div>
+      <div class="streak-block" id="streak-block"></div>
+    </div>
+
+    <a class="open-btn" href="index.html">Open full planner →</a>
+  </div>
+
+  <div class="right">
+    <div class="pill-row" id="score-pills"></div>
+    <div>
+      <div class="section-label">🔴 Must-Do Today</div>
+      <div id="tasks-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TODAY = new Date().toISOString().slice(0,10);
+const NOW_H = new Date().getHours();
+const DOW = new Date().getDay();
+const IS_WE = [0,6].includes(DOW);
+
+function load() { try{return JSON.parse(localStorage.getItem('ishaan_v2')||'{}')}catch{return{}} }
+function save(s) { localStorage.setItem('ishaan_v2', JSON.stringify(s)); }
+
+const HABITS = [
+  {id:'gym',name:'Exercise',emoji:'🏋️'},
+  {id:'sleep',name:'Sleep by 12am',emoji:'😴'},
+  {id:'reading',name:'Read 20 min',emoji:'📚'},
+  {id:'nosocial',name:'No mindless scrolling',emoji:'📵'},
+  {id:'water',name:'Drink 2L water',emoji:'💧'},
+];
+const TASKS = [
+  {id:'jobs-apply',priority:'must',cat:'work',emoji:'🎯',name:'Apply to 3+ jobs'},
+  {id:'jobs-net',  priority:'must',cat:'work',emoji:'🤝',name:'LinkedIn networking'},
+  {id:'truvera',   priority:'must',cat:'work',emoji:'🌿',name:'Truvera Organics (2hr)'},
+  {id:'recovery',  priority:'must',cat:'weekend',emoji:'🚶',name:'Active recovery / walk'},
+  {id:'fun',       priority:'must',cat:'weekend',emoji:'🎉',name:'Do something fun'},
+];
+const PERSONALITIES = {
+  carl:    {emoji:'🧱',score(d){return 0.70;}},
+  olivia:  {emoji:'🚀',score(d){return[0,1,2].includes(d)?0.92:[3].includes(d)?0.70:[4].includes(d)?0.50:0.30;}},
+  comeback:{emoji:'🔄',score(d){return[1,2].includes(d)?0.30:[3].includes(d)?0.55:0.88;}},
+};
+
+const QUOTES = [
+  "The secret is to get started.",
+  "One more day of showing up.",
+  "Small steps. Every day.",
+  "You don't have to feel ready.",
+  "Momentum is a decision.",
+  "Do it for future you.",
+  "What gets done today shapes tomorrow.",
+];
+
+function userScore(s) {
+  const habits = HABITS.filter(h=>s[TODAY]?.habits?.[h.id]).length / HABITS.length;
+  const allTasks = TASKS.filter(t=>t.cat!=='weekend').length;
+  const doneTasks = (s[TODAY]?.tasks||[]).filter(id=>TASKS.find(t=>t.id===id&&t.cat!=='weekend')).length;
+  return habits*0.6 + (allTasks ? doneTasks/allTasks*0.4 : 0);
+}
+
+function rivalScore(s) {
+  const r = s.rival;
+  if (!r?.personality) return 0;
+  const p = PERSONALITIES[r.personality];
+  const base = p.score(DOW);
+  const seed = TODAY.replace(/-/g,'').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  const jitter = ((seed*9301+49297)%233280)/233280*0.08-0.04;
+  return Math.max(0,Math.min(1,base+jitter));
+}
+
+function calcStreak(s, habitId) {
+  let streak=0, d=new Date();
+  if (s[TODAY]?.habits?.[habitId]) { streak++; d.setDate(d.getDate()-1); }
+  else { d.setDate(d.getDate()-1); if (!s[d.toISOString().slice(0,10)]?.habits?.[habitId]) return 0; streak=1; d.setDate(d.getDate()-1); }
+  for(let i=0;i<365;i++){const k=d.toISOString().slice(0,10);if(!s[k]?.habits?.[habitId])break;streak++;d.setDate(d.getDate()-1);}
+  return streak;
+}
+
+function toggleTask(id) {
+  const s = load();
+  if (!s[TODAY]) s[TODAY]={habits:{},tasks:[]};
+  const i = s[TODAY].tasks.indexOf(id);
+  if(i===-1) s[TODAY].tasks.push(id); else s[TODAY].tasks.splice(i,1);
+  save(s); render();
+}
+
+function render() {
+  const s = load();
+
+  // Greeting
+  const g = NOW_H<12?'Good morning ☀️':NOW_H<17?'Good afternoon 🌤️':'Good evening 🌙';
+  document.getElementById('greeting').textContent = g + ', Ishaan.';
+  document.getElementById('dateline').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const seed = new Date().getDate();
+  document.getElementById('motivational').textContent = '"' + QUOTES[seed % QUOTES.length] + '"';
+
+  // Score pills
+  const hDone = HABITS.filter(h=>s[TODAY]?.habits?.[h.id]).length;
+  const hPct = hDone/HABITS.length;
+  const vt = IS_WE ? TASKS.filter(t=>t.cat==='weekend') : TASKS.filter(t=>t.cat!=='weekend');
+  const mustDone = vt.filter(t=>t.priority==='must'&&(s[TODAY]?.tasks||[]).includes(t.id)).length;
+  const mustTotal = vt.filter(t=>t.priority==='must').length;
+  document.getElementById('score-pills').innerHTML = `
+    <div class="cpill ${hPct>=.7?'p-green':hPct>=.4?'p-amber':'p-red'}">🔥 ${hDone}/${HABITS.length} habits</div>
+    <div class="cpill ${mustDone===mustTotal?'p-green':mustDone>0?'p-amber':'p-red'}">🎯 ${mustDone}/${mustTotal} must-dos</div>`;
+
+  // Tasks
+  const mustTasks = vt.filter(t=>t.priority==='must').slice(0,3);
+  document.getElementById('tasks-list').innerHTML = mustTasks.map(t=>{
+    const done = (s[TODAY]?.tasks||[]).includes(t.id);
+    return `<div class="task-item">
+      <div class="tbox ${done?'done':''}" onclick="toggleTask('${t.id}')">${done?'✓':''}</div>
+      <div class="tname ${done?'done':''}">${t.emoji} ${t.name}</div>
+    </div>`;
+  }).join('');
+
+  // Rivalry
+  if (s.rival?.name) {
+    const you = Math.round(userScore(s)*100);
+    const rival = Math.round(rivalScore(s)*100);
+    const total = you+rival||1;
+    const youW = Math.round(you/total*100);
+    const p = PERSONALITIES[s.rival.personality];
+    document.getElementById('rival-block').innerHTML = `
+      <div class="rival-title">You vs ${s.rival.name}</div>
+      <div class="rival-scores">
+        <div><div class="rs-you">${you}%</div><div class="rs-label">You</div></div>
+        <div class="rs-vs">VS</div>
+        <div style="text-align:right"><div class="rs-them">${rival}%</div><div class="rs-label">${s.rival.name}</div></div>
+      </div>
+      <div class="rv-track">
+        <div class="rv-you" style="width:${youW}%"></div>
+        <div class="rv-them" style="width:${100-youW}%"></div>
+      </div>
+      <div class="rival-msg">${p.emoji} ${you>rival?'You\'re ahead. Keep going.':you<rival?'They\'re beating you right now.':'Dead even.'}</div>`;
+  }
+
+  // Streak
+  const streaks = HABITS.map(h=>({...h,streak:calcStreak(s,h.id)})).sort((a,b)=>b.streak-a.streak);
+  const top = streaks[0];
+  document.getElementById('streak-block').innerHTML = `
+    <div class="streak-num">${top.streak}</div>
+    <div class="streak-label">${top.emoji} ${top.name} streak</div>`;
+}
+
+render();
+</script>
+</body>
+</html>

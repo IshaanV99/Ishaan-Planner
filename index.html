@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ishaan — Daily Planner</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+/* ── Theme tokens (overridden by level unlocks) ── */
+:root {
+  --accent:#1d4ed8; --accent-soft:#dbeafe;
+  --bg:#f7f8fc; --surface:#fff; --border:#e8eaf2; --text:#1a1a2e; --dim:#9196b0;
+  --green:#16a34a; --green-soft:#dcfce7; --green-mid:#86efac;
+  --amber:#d97706; --amber-soft:#fef3c7;
+  --red:#dc2626;   --red-soft:#fee2e2;
+  --purple:#7c3aed;--purple-soft:#ede9fe;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh}
+
+/* Layout */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:224px;background:var(--surface);border-right:1px solid var(--border);padding:24px 14px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.main{flex:1;padding:32px 36px;overflow-y:auto;max-width:860px}
+
+/* Sidebar */
+.logo{font-size:1rem;font-weight:800;margin-bottom:8px;padding:0 8px;letter-spacing:-.3px}
+.logo span{color:var(--accent)}
+.xp-bar-wrap{padding:8px 8px 18px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.xp-level{font-size:.7rem;font-weight:700;color:var(--accent);letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between}
+.xp-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.xp-fill{height:100%;border-radius:3px;background:var(--accent);transition:width .6s ease}
+.xp-label{font-size:.65rem;color:var(--dim);margin-top:3px;text-align:right}
+
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:.85rem;font-weight:500;color:var(--dim);transition:all .2s}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-icon{font-size:1rem;width:20px;text-align:center}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px}
+.card-title{font-size:.68rem;font-weight:700;letter-spacing:2px;color:var(--dim);margin-bottom:14px;text-transform:uppercase}
+
+/* Page header */
+.page-header{margin-bottom:24px}
+.page-header h1{font-size:1.55rem;font-weight:800;letter-spacing:-.4px}
+.page-header p{color:var(--dim);font-size:.87rem;margin-top:4px}
+
+/* Pills */
+.score-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.pill{padding:9px 16px;border-radius:50px;font-size:.8rem;font-weight:600;display:flex;align-items:center;gap:7px}
+.pill-green{background:var(--green-soft);color:var(--green)}
+.pill-amber{background:var(--amber-soft);color:var(--amber)}
+.pill-red{background:var(--red-soft);color:var(--red)}
+.pill-blue{background:var(--accent-soft);color:var(--accent)}
+.pill-purple{background:var(--purple-soft);color:var(--purple)}
+
+/* Tasks */
+.priority-label{display:flex;align-items:center;gap:8px;margin:16px 0 8px}
+.badge{font-size:.7rem;font-weight:700;letter-spacing:1px;padding:3px 10px;border-radius:20px}
+.badge-must{background:var(--red-soft);color:var(--red)}
+.badge-should{background:var(--amber-soft);color:var(--amber)}
+.badge-nice{background:var(--green-soft);color:var(--green)}
+.task{display:flex;align-items:center;gap:14px;padding:13px 18px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);margin-bottom:7px;transition:all .15s;cursor:pointer;position:relative}
+.task:hover{border-color:var(--dim)}
+.task.done{opacity:.4}
+.task.done .task-name{text-decoration:line-through}
+.task.must{border-left:3px solid var(--red)}
+.task.should{border-left:3px solid var(--amber)}
+.task.nice{border-left:3px solid var(--green)}
+.chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.65rem;transition:all .2s}
+.task.done .chk{background:var(--green);border-color:var(--green);color:#fff}
+.task-name{font-size:.87rem;font-weight:600}
+.task-meta{font-size:.71rem;color:var(--dim);margin-top:2px}
+.xp-tag{margin-left:auto;font-size:.65rem;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:20px;flex-shrink:0}
+.trophy{margin-left:6px;font-size:.85rem}
+
+/* Habits */
+.habit-row{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.habit-row:last-child{border-bottom:none}
+.hchk{width:32px;height:32px;border-radius:50%;border:2.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.9rem;flex-shrink:0;transition:all .2s;margin-top:2px}
+.hchk.done{border-color:var(--green);background:var(--green);color:#fff}
+.hchk.protected{border-color:var(--amber);background:var(--amber-soft)}
+.habit-name{font-size:.87rem;font-weight:600}
+.streak-line{font-size:.71rem;color:var(--dim);margin-top:2px;display:flex;align-items:center;gap:6px}
+.heatmap{display:flex;gap:3px;margin-top:6px}
+.hm-cell{width:14px;height:14px;border-radius:3px;background:var(--border)}
+.hm-done{background:var(--green-mid)}
+.hm-protected{background:var(--amber-soft);border:1px solid var(--amber)}
+.hm-today{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Progress */
+.prog-wrap{height:7px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:7px}
+.prog-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.fill-green{background:var(--green)}
+.fill-amber{background:var(--amber)}
+.fill-red{background:var(--red)}
+.fill-blue{background:var(--accent)}
+
+/* Review */
+.week-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.stat-card{background:var(--bg);border-radius:12px;padding:16px 18px}
+.stat-num{font-size:2rem;font-weight:800;line-height:1}
+.stat-label{font-size:.73rem;color:var(--dim);margin-top:4px}
+.bars-row{display:flex;gap:8px;align-items:flex-end;padding:8px 0}
+.day-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.day-bar-wrap{height:80px;display:flex;align-items:flex-end}
+.day-bar{width:22px;border-radius:4px 4px 0 0;min-height:4px}
+.day-label{font-size:.63rem;font-weight:600;color:var(--dim)}
+
+/* Weekly challenge */
+.challenge-card{background:linear-gradient(135deg,var(--accent-soft),var(--purple-soft));border:1px solid #bfdbfe;border-radius:var(--radius);padding:18px 22px;margin-bottom:16px}
+.challenge-title{font-size:.68rem;font-weight:700;letter-spacing:2px;color:var(--accent);margin-bottom:8px;text-transform:uppercase}
+.challenge-text{font-size:.95rem;font-weight:700;margin-bottom:12px}
+.challenge-meta{font-size:.75rem;color:var(--dim)}
+
+/* Focus mode */
+.focus-options{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.focus-btn{padding:10px 16px;border-radius:10px;border:2px solid var(--border);background:var(--surface);font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;text-align:center}
+.focus-btn:hover{border-color:var(--accent)}
+.focus-btn.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+
+/* Celebration overlay */
+.celebrate{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center;animation:fadeIn .3s}
+.celebrate-box{background:var(--surface);border-radius:20px;padding:44px 48px;text-align:center;max-width:380px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:popIn .4s cubic-bezier(.34,1.56,.64,1)}
+.celebrate-emoji{font-size:3.5rem;margin-bottom:16px}
+.celebrate-box h2{font-size:1.4rem;font-weight:800;margin-bottom:8px}
+.celebrate-box p{color:var(--dim);font-size:.9rem;margin-bottom:24px}
+.btn-primary{background:var(--accent);color:#fff;border:none;padding:12px 28px;border-radius:10px;font-size:.87rem;font-weight:700;cursor:pointer;letter-spacing:.3px}
+.btn-primary:hover{opacity:.9}
+
+/* EOD summary */
+.eod-card{background:linear-gradient(135deg,#1e1b4b,#1d4ed8);color:#fff;border-radius:var(--radius);padding:24px;margin-bottom:16px}
+.eod-card .card-title{color:rgba(255,255,255,.6)}
+.eod-stat{font-size:1.8rem;font-weight:800}
+.eod-line{font-size:.88rem;opacity:.85;margin-top:4px}
+
+/* Weekend banner */
+.weekend-banner{background:linear-gradient(135deg,var(--purple-soft),var(--accent-soft));border:1px solid #c4b5fd;border-radius:var(--radius);padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;gap:14px}
+.weekend-banner .icon{font-size:1.8rem}
+
+/* Shield icon */
+.shield{color:var(--amber);font-size:.8rem}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes shimmer{0%,100%{opacity:1}50%{opacity:.6}}
+
+@media(max-width:640px){.sidebar{display:none}.main{padding:20px 16px}.week-grid{grid-template-columns:1fr}}
+
+/* ── Rival system ── */
+.rivalry-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;margin-bottom:16px}
+.rivalry-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rivalry-name{font-size:.75rem;font-weight:700;letter-spacing:1px;color:var(--dim);text-transform:uppercase}
+.rivalry-scores{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rv-score{font-size:1.6rem;font-weight:800;line-height:1}
+.rv-label{font-size:.65rem;color:var(--dim);margin-top:2px}
+.rv-vs{font-size:.8rem;font-weight:700;color:var(--dim)}
+.rivalry-track{height:10px;background:var(--border);border-radius:5px;overflow:hidden;display:flex}
+.rv-you{background:var(--accent);border-radius:5px 0 0 5px;transition:width .5s ease}
+.rv-them{background:var(--red);border-radius:0 5px 5px 0;transition:width .5s ease}
+.chat-bubble{background:var(--bg);border:1px solid var(--border);border-radius:0 12px 12px 12px;padding:10px 14px;font-size:.84rem;color:var(--text);margin-top:10px;position:relative;max-width:85%}
+.chat-bubble::before{content:attr(data-name);display:block;font-size:.65rem;font-weight:700;color:var(--accent);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.rival-avatar{width:32px;height:32px;border-radius:50%;background:var(--red-soft);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.rival-setup{max-width:480px;margin:60px auto;padding:32px}
+.rival-setup h2{font-size:1.4rem;font-weight:800;margin-bottom:8px}
+.rival-setup p{color:var(--dim);font-size:.88rem;margin-bottom:24px}
+.setup-input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:.95rem;font-family:inherit;outline:none;margin-bottom:16px}
+.setup-input:focus{border-color:var(--accent)}
+.personality-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:24px}
+.personality-opt{padding:14px 16px;border:2px solid var(--border);border-radius:12px;cursor:pointer;transition:all .2s}
+.personality-opt:hover{border-color:var(--accent)}
+.personality-opt.selected{border-color:var(--accent);background:var(--accent-soft)}
+.personality-opt strong{font-size:.88rem}
+.personality-opt p{font-size:.75rem;color:var(--dim);margin-top:3px}
+.wk-result-card{background:linear-gradient(135deg,#1e1b4b,#1d4ed8);color:#fff;border-radius:var(--radius);padding:24px;margin-bottom:16px;text-align:center}
+.wk-result-card h2{font-size:1.4rem;font-weight:800;margin-bottom:6px}
+.wk-result-card p{opacity:.8;font-size:.88rem}
+.h2h-record{font-size:1.8rem;font-weight:800;margin:12px 0 4px}
+/* WhatsApp summary */
+.wa-box{background:#e9fde9;border:1px solid #86efac;border-radius:12px;padding:16px;font-size:.83rem;line-height:1.7;font-family:monospace;white-space:pre-wrap;color:#1a2e1a;margin-top:12px}
+.copy-btn{background:var(--green);color:#fff;border:none;padding:8px 18px;border-radius:8px;font-size:.8rem;font-weight:700;cursor:pointer;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="sidebar" id="sidebar">
+    <div class="logo">Ishaan <span>·</span> Planner</div>
+    <div class="xp-bar-wrap" id="xp-sidebar"></div>
+    <div class="nav-item active" onclick="showPage('briefing')" id="nav-briefing"><span class="nav-icon">☀️</span> Daily Briefing</div>
+    <div class="nav-item" onclick="showPage('habits')" id="nav-habits"><span class="nav-icon">🔥</span> Habits</div>
+    <div class="nav-item" onclick="showPage('tasks')" id="nav-tasks"><span class="nav-icon">🎯</span> Tasks</div>
+    <div class="nav-item" onclick="showPage('review')" id="nav-review"><span class="nav-icon">📊</span> Weekly Review</div>
+    <div class="nav-item" onclick="showPage('focus')" id="nav-focus"><span class="nav-icon">🎭</span> Focus Mode</div>
+    <div class="nav-item" onclick="showPage('rival')" id="nav-rival"><span class="nav-icon">⚔️</span> Rival</div>
+    <div style="margin-top:auto;padding:10px 12px;font-size:.75rem;color:var(--dim);cursor:pointer" id="dnd-toggle" onclick="toggleDND()"></div>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+<div id="overlay"></div>
+
+<script>
+// ─── Constants ────────────────────────────────────────────────────────────────
+const TODAY   = new Date().toISOString().slice(0,10);
+const NOW_H   = new Date().getHours();
+const DOW     = new Date().getDay();           // 0=Sun
+const IS_WE   = [0,6].includes(DOW);
+const MONTH_K = TODAY.slice(0,7);              // "YYYY-MM"
+// Monday of current week
+function thisMonday() {
+  const d = new Date(); const diff = (d.getDay()+6)%7;
+  d.setDate(d.getDate()-diff); return d.toISOString().slice(0,10);
+}
+const WEEK_K = thisMonday();
+
+// XP per action
+const XP = {habit:10, must:30, should:15, nice:5, challenge:100};
+
+// Level thresholds — XP needed to reach each level
+const LEVELS = [0,100,250,450,700,1000,1400,1900,2500,3200,4000];
+const THEMES = [
+  {name:'Default',    accent:'#1d4ed8', soft:'#dbeafe'},
+  {name:'Emerald',    accent:'#059669', soft:'#d1fae5'},
+  {name:'Violet',     accent:'#7c3aed', soft:'#ede9fe'},
+  {name:'Rose',       accent:'#e11d48', soft:'#ffe4e6'},
+  {name:'Amber',      accent:'#d97706', soft:'#fef3c7'},
+  {name:'Teal',       accent:'#0d9488', soft:'#ccfbf1'},
+  {name:'Indigo',     accent:'#4338ca', soft:'#e0e7ff'},
+  {name:'Fuchsia',    accent:'#a21caf', soft:'#fae8ff'},
+  {name:'Sky',        accent:'#0284c7', soft:'#e0f2fe'},
+  {name:'Slate',      accent:'#475569', soft:'#f1f5f9'},
+];
+
+// Habits
+const HABITS = [
+  {id:'gym',      name:'Exercise',              emoji:'🏋️'},
+  {id:'sleep',    name:'Sleep by 12am',         emoji:'😴'},
+  {id:'reading',  name:'Read 20 min',           emoji:'📚'},
+  {id:'nosocial', name:'No mindless scrolling', emoji:'📵'},
+  {id:'water',    name:'Drink 2L water',        emoji:'💧'},
+];
+
+// Tasks
+const TASKS = [
+  {id:'jobs-apply',priority:'must',  cat:'work',    emoji:'🎯',name:'Apply to 3+ jobs',          desc:'Min 2 hrs job applications'},
+  {id:'jobs-net',  priority:'must',  cat:'work',    emoji:'🤝',name:'LinkedIn networking',        desc:'Scout + book 1 coffee chat'},
+  {id:'truvera',   priority:'must',  cat:'work',    emoji:'🌿',name:'Truvera Organics (2hr)',      desc:'Non-negotiable startup time'},
+  {id:'sp-sales',  priority:'should',cat:'work',    emoji:'⚡',name:'SP Sales follow-up',         desc:'Side quest push'},
+  {id:'ritesh',    priority:'should',cat:'work',    emoji:'🔩',name:"Ritesh's steel deal",        desc:'Check in / move forward'},
+  {id:'finances',  priority:'should',cat:'personal',emoji:'💰',name:'Review finances',            desc:'Budget + spending check'},
+  {id:'foodsub',   priority:'nice',  cat:'personal',emoji:'🛒',name:'Restart food subscription',  desc:''},
+  {id:'journal',   priority:'nice',  cat:'personal',emoji:'✍️', name:'5-min journal entry',        desc:'Reflect on the day'},
+  {id:'recovery',  priority:'must',  cat:'weekend', emoji:'🚶',name:'Active recovery / walk',     desc:''},
+  {id:'fun',       priority:'must',  cat:'weekend', emoji:'🎉',name:'Do something fun',           desc:'Friends, hobbies, chill'},
+  {id:'meal-prep', priority:'should',cat:'weekend', emoji:'🍳',name:'Meal prep or cook',          desc:''},
+];
+
+// Weekly challenges pool (index = week-of-year % pool.length)
+const CHALLENGES = [
+  {text:'Complete ALL Must-Do tasks 5 days this week',        goal:5,  key:'must_days'},
+  {text:'Hit 4+ habits every day this week',                  goal:7,  key:'habits_4plus'},
+  {text:'Score above 80% on your weekly review',              goal:1,  key:'score_80'},
+  {text:'Exercise 4 times this week',                         goal:4,  key:'gym_days'},
+  {text:'Complete every task type at least once',             goal:3,  key:'all_tiers'},
+  {text:'No missed habits 3 days in a row',                   goal:3,  key:'no_miss_3'},
+];
+
+// Focus modes
+const FOCUS_MODES = [
+  {id:'grind',    label:'Grind Mode',    emoji:'💪', desc:'Work & discipline. Job apps and Truvera are weighted x2.',  boosts:['jobs-apply','jobs-net','truvera']},
+  {id:'balance',  label:'Balance Mode',  emoji:'⚖️', desc:'Work + wellness. All habits count equally.',                boosts:[]},
+  {id:'recharge', label:'Recharge Mode', emoji:'🌿', desc:'Rest & recovery. Wellness habits weighted x2.',             boosts:['gym','sleep','reading','water']},
+];
+
+// ─── Storage ──────────────────────────────────────────────────────────────────
+function load()      { try{return JSON.parse(localStorage.getItem('ishaan_v2')||'{}')}catch{return{}} }
+function save(s)     { localStorage.setItem('ishaan_v2', JSON.stringify(s)) }
+
+function initMeta(s) {
+  if (!s.meta) s.meta = {xp:0, level:1, shield_used_week:'', pb:{}, closed_days:[], week_challenge_done:[]};
+  if (!s.focus) s.focus = {};
+  return s;
+}
+function dayData(s, date) {
+  if (!s[date]) s[date]={habits:{},tasks:[]};
+  return s[date];
+}
+
+// ─── XP / Level ───────────────────────────────────────────────────────────────
+function levelFor(xp) {
+  let lv = 1;
+  for (let i=1;i<LEVELS.length;i++) { if (xp>=LEVELS[i]) lv=i+1; else break; }
+  return Math.min(lv, LEVELS.length);
+}
+function xpForLevel(lv) { return LEVELS[Math.min(lv-1, LEVELS.length-1)]; }
+function xpToNext(lv)   { return LEVELS[Math.min(lv, LEVELS.length-1)]; }
+
+function awardXP(amount, reason) {
+  const s = initMeta(load());
+  const prevLevel = levelFor(s.meta.xp);
+  s.meta.xp += amount;
+  const newLevel = levelFor(s.meta.xp);
+  s.meta.level = newLevel;
+  save(s);
+  if (newLevel > prevLevel) showLevelUp(newLevel);
+  renderXPSidebar();
+}
+
+function calcTodayXP(s, date) {
+  const d = dayData(s, date);
+  const tasks = d.tasks || [];
+  const habits = Object.values(d.habits || {}).filter(Boolean).length;
+  let xp = habits * XP.habit;
+  tasks.forEach(id => {
+    const t = TASKS.find(t=>t.id===id);
+    if (t) xp += XP[t.priority] || 0;
+  });
+  return xp;
+}
+
+// ─── Theme ────────────────────────────────────────────────────────────────────
+function applyTheme(level) {
+  const th = THEMES[Math.min(level-1, THEMES.length-1)];
+  document.documentElement.style.setProperty('--accent', th.accent);
+  document.documentElement.style.setProperty('--accent-soft', th.soft);
+}
+
+// ─── Streak helpers ───────────────────────────────────────────────────────────
+function calcStreak(s, habitId) {
+  let streak = 0, d = new Date();
+  const todayDone = s[TODAY]?.habits?.[habitId];
+  if (todayDone) { streak++; d.setDate(d.getDate()-1); }
+  else {
+    // check if yesterday done (streak alive) or shield used today
+    d.setDate(d.getDate()-1);
+    const yk = d.toISOString().slice(0,10);
+    if (!s[yk]?.habits?.[habitId]) return 0;
+    streak = 1; d.setDate(d.getDate()-1);
+  }
+  for (let i=0;i<365;i++) {
+    const k = d.toISOString().slice(0,10);
+    if (!s[k]?.habits?.[habitId]) break;
+    streak++; d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+function habitWeek7(s, habitId) {
+  const days=[], d=new Date(); d.setDate(d.getDate()-6);
+  for (let i=0;i<7;i++) {
+    const k=d.toISOString().slice(0,10);
+    days.push({k, done:!!(s[k]?.habits?.[habitId]), isToday:k===TODAY});
+    d.setDate(d.getDate()+1);
+  }
+  return days;
+}
+
+// Streak protection: 1 free pass per week
+function shieldAvailable(s) {
+  return s.meta.shield_used_week !== WEEK_K;
+}
+function useShield(habitId) {
+  const s = initMeta(load());
+  if (!shieldAvailable(s)) return;
+  // Mark yesterday as "protected" (done via shield)
+  const yd = new Date(); yd.setDate(yd.getDate()-1);
+  const yk = yd.toISOString().slice(0,10);
+  const dd = dayData(s, yk);
+  dd.habits[habitId] = 'shield';
+  s.meta.shield_used_week = WEEK_K;
+  save(s); renderPage();
+}
+
+// ─── Personal bests ───────────────────────────────────────────────────────────
+function checkPBs(s) {
+  const pb = s.meta.pb;
+  const trophies = [];
+
+  // longest streak per habit
+  HABITS.forEach(h => {
+    const streak = calcStreak(s, h.id);
+    const key = 'streak_'+h.id;
+    if (streak > (pb[key]||0)) { pb[key]=streak; trophies.push(`New best streak for ${h.name}: ${streak} days 🏆`); }
+  });
+
+  // most tasks today
+  const todayTasks = (s[TODAY]?.tasks||[]).length;
+  if (todayTasks > (pb.max_tasks_day||0)) { pb.max_tasks_day=todayTasks; trophies.push(`Most tasks in a day: ${todayTasks} 🏆`); }
+
+  // weekly score (calculated separately)
+  save(s);
+  return trophies;
+}
+
+// ─── Weekly challenge ─────────────────────────────────────────────────────────
+function getChallenge() {
+  // pick challenge based on week number
+  const d = new Date(WEEK_K);
+  const jan1 = new Date(d.getFullYear(),0,1);
+  const weekNum = Math.floor((d - jan1) / 604800000);
+  return CHALLENGES[weekNum % CHALLENGES.length];
+}
+
+function challengeProgress(s, challenge) {
+  let prog = 0;
+  const d = new Date(WEEK_K);
+  const days = [];
+  for (let i=0;i<7;i++) { days.push(d.toISOString().slice(0,10)); d.setDate(d.getDate()+1); }
+
+  if (challenge.key==='must_days') {
+    days.forEach(k=>{ const tasks=s[k]?.tasks||[]; const mustAll=TASKS.filter(t=>t.priority==='must'&&t.cat!=='weekend'); if(mustAll.every(t=>tasks.includes(t.id)))prog++; });
+  } else if (challenge.key==='habits_4plus') {
+    days.forEach(k=>{ const done=HABITS.filter(h=>s[k]?.habits?.[h.id]).length; if(done>=4)prog++; });
+  } else if (challenge.key==='score_80') {
+    const scores = days.map(k=>HABITS.filter(h=>s[k]?.habits?.[h.id]).length/HABITS.length);
+    const avg = scores.reduce((a,b)=>a+b,0)/7;
+    prog = avg>=.8?1:0;
+  } else if (challenge.key==='gym_days') {
+    days.forEach(k=>{ if(s[k]?.habits?.gym)prog++; });
+  } else if (challenge.key==='all_tiers') {
+    const tiers = new Set();
+    days.forEach(k=>{ (s[k]?.tasks||[]).forEach(id=>{ const t=TASKS.find(t=>t.id===id); if(t)tiers.add(t.priority); }); });
+    prog = tiers.size;
+  } else if (challenge.key==='no_miss_3') {
+    let run=0; let best=0;
+    days.forEach(k=>{ const allDone=HABITS.every(h=>s[k]?.habits?.[h.id]); if(allDone){run++;best=Math.max(best,run);}else run=0; });
+    prog = best;
+  }
+  return Math.min(prog, challenge.goal);
+}
+
+function isChallengeComplete(s) {
+  const c = getChallenge();
+  return challengeProgress(s,c) >= c.goal;
+}
+
+// ─── Toggle handlers ──────────────────────────────────────────────────────────
+function toggleHabit(id) {
+  const s = initMeta(load());
+  const d = dayData(s, TODAY);
+  const wasDone = !!d.habits[id];
+  d.habits[id] = !wasDone;
+  if (!wasDone) awardXP(XP.habit, 'habit');
+  // check challenge completion before save
+  const wasChallenge = isChallengeComplete(s);
+  save(s);
+  const nowChallenge = isChallengeComplete(initMeta(load()));
+  if (!wasChallenge && nowChallenge && !s.meta.week_challenge_done.includes(WEEK_K)) {
+    const s2 = initMeta(load()); s2.meta.week_challenge_done.push(WEEK_K); save(s2);
+    awardXP(XP.challenge, 'challenge');
+    showChallengeDone();
+  }
+  const trophies = checkPBs(initMeta(load()));
+  if (trophies.length) showTrophy(trophies[0]);
+  renderPage();
+}
+
+function toggleTask(id) {
+  const s = initMeta(load());
+  const d = dayData(s, TODAY);
+  const i = d.tasks.indexOf(id);
+  if (i===-1) {
+    d.tasks.push(id);
+    const t = TASKS.find(t=>t.id===id);
+    if (t) awardXP(XP[t.priority]||0, 'task');
+  } else { d.tasks.splice(i,1); }
+  save(s);
+  const trophies = checkPBs(initMeta(load()));
+  if (trophies.length) showTrophy(trophies[0]);
+  renderPage();
+}
+
+function setFocus(mode) {
+  const s = initMeta(load());
+  s.focus[MONTH_K] = mode;
+  save(s); renderPage();
+}
+
+function closeDay() {
+  const s = initMeta(load());
+  if (!s.meta.closed_days.includes(TODAY)) s.meta.closed_days.push(TODAY);
+  save(s); showEODModal(); renderPage();
+}
+
+// ─── Celebrations ─────────────────────────────────────────────────────────────
+function showLevelUp(level) {
+  const th = THEMES[Math.min(level-1, THEMES.length-1)];
+  showOverlay(`🎉`, `Level ${level}!`, `You unlocked the <strong>${th.name}</strong> theme. Keep going!`, 'Sweet!', ()=>applyTheme(level));
+  applyTheme(level);
+}
+function showChallengeDone() {
+  showOverlay('🏅','Weekly Challenge Complete!',`+${XP.challenge} bonus XP earned. You crushed it.`,'Hell yeah!');
+}
+function showTrophy(msg) {
+  showOverlay('🏆','Personal Best!', msg, 'Let\'s go!');
+}
+function showEODModal() {
+  const s = initMeta(load());
+  const xp = calcTodayXP(s, TODAY);
+  const habits = HABITS.filter(h=>s[TODAY]?.habits?.[h.id]).length;
+  const lines = [
+    "Tomorrow is another chance to be 1% better.",
+    "Rest well. You showed up today.",
+    "Consistency beats intensity every time.",
+    "Small wins stack up. Trust the process.",
+  ];
+  const quote = lines[new Date().getDay() % lines.length];
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  const tmrDow = tomorrow.getDay();
+  const tmrName = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][tmrDow];
+  showOverlay('🌙',`Day closed — nice work!`,
+    `<strong>+${xp} XP earned</strong> · ${habits}/${HABITS.length} habits done<br><br><em>${quote}</em><br><br>Tomorrow is <strong>${tmrName}</strong>.`,
+    'See you tomorrow');
+}
+function showOverlay(emoji, title, body, btnText, onClose) {
+  const el = document.getElementById('overlay');
+  el.innerHTML = `<div class="celebrate"><div class="celebrate-box">
+    <div class="celebrate-emoji">${emoji}</div>
+    <h2>${title}</h2>
+    <p>${body}</p>
+    <button class="btn-primary" onclick="closeOverlay()">${btnText}</button>
+  </div></div>`;
+  el._onClose = onClose;
+}
+function closeOverlay() {
+  const el = document.getElementById('overlay');
+  if (el._onClose) el._onClose();
+  el.innerHTML = '';
+}
+
+// ─── Sidebar XP bar ──────────────────────────────────────────────────────────
+function renderXPSidebar() {
+  const s = initMeta(load());
+  const xp = s.meta.xp, lv = levelFor(xp);
+  const base = xpForLevel(lv), next = xpToNext(lv+1<=LEVELS.length?lv+1:lv);
+  const pct = lv >= LEVELS.length ? 100 : Math.round((xp-base)/(next-base)*100);
+  const th = THEMES[Math.min(lv-1, THEMES.length-1)];
+  document.getElementById('xp-sidebar').innerHTML = `
+    <div class="xp-level"><span>Level ${lv} · ${th.name}</span><span>${xp} XP</span></div>
+    <div class="xp-track"><div class="xp-fill" style="width:${pct}%"></div></div>
+    <div class="xp-label">${lv<LEVELS.length?`${next-xp} XP to Level ${lv+1}`:'Max Level 🎖️'}</div>`;
+  applyTheme(lv);
+  const dndEl = document.getElementById('dnd-toggle');
+  if (dndEl) dndEl.textContent = s.meta.dnd ? '🔕 Notifs off' : '🔔 Notifs on';
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function progColor(pct) { return pct>=.7?'fill-green':pct>=.4?'fill-amber':'fill-red'; }
+function barColor(pct)  { return pct>=.7?'var(--green)':pct>=.4?'var(--amber)':pct>0?'var(--red)':'var(--border)'; }
+function streakCol(n)   { return n>=5?'var(--green)':n>=2?'var(--amber)':'var(--red)'; }
+
+function weekDayScores(s) {
+  const d = new Date(WEEK_K), out = [];
+  for (let i=0;i<7;i++) {
+    const k=d.toISOString().slice(0,10);
+    const done=HABITS.filter(h=>s[k]?.habits?.[h.id]).length;
+    out.push({label:['S','M','T','W','T','F','S'][i], pct:done/HABITS.length, k});
+    d.setDate(d.getDate()+1);
+  }
+  return out;
+}
+
+function visibleTasks() {
+  return IS_WE ? TASKS.filter(t=>t.cat==='weekend'||t.cat==='personal')
+               : TASKS.filter(t=>t.cat!=='weekend');
+}
+
+// ─── Page router ─────────────────────────────────────────────────────────────
+let currentPage = 'briefing';
+function showPage(p) {
+  currentPage=p;
+  document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active'));
+  document.getElementById('nav-'+p)?.classList.add('active');
+  renderPage();
+}
+function renderPage() {
+  renderXPSidebar();
+  const m = document.getElementById('main');
+  if      (currentPage==='briefing') m.innerHTML = pageBriefing();
+  else if (currentPage==='habits')   m.innerHTML = pageHabits();
+  else if (currentPage==='tasks')    m.innerHTML = pageTasks();
+  else if (currentPage==='review')   m.innerHTML = pageReview();
+  else if (currentPage==='focus')    m.innerHTML = pageFocus();
+  else if (currentPage==='rival')    m.innerHTML = pageRival();
+}
+
+// ─── BRIEFING PAGE ────────────────────────────────────────────────────────────
+function pageBriefing() {
+  const s = initMeta(load());
+  const greet = NOW_H<12?'Good morning ☀️':NOW_H<17?'Good afternoon 🌤️':'Good evening 🌙';
+  const dayName = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const vt = visibleTasks();
+  const habitsDone = HABITS.filter(h=>s[TODAY]?.habits?.[h.id]).length;
+  const mustDone   = vt.filter(t=>t.priority==='must'&&(s[TODAY]?.tasks||[]).includes(t.id)).length;
+  const mustTotal  = vt.filter(t=>t.priority==='must').length;
+  const topMust    = vt.filter(t=>t.priority==='must').slice(0,3);
+  const todayXP    = calcTodayXP(s, TODAY);
+  const hPct = habitsDone/HABITS.length;
+  const mPct = mustTotal?mustDone/mustTotal:0;
+  const isClosed = s.meta.closed_days.includes(TODAY);
+  const c = getChallenge();
+  const cProg = challengeProgress(s, c);
+  const cDone = s.meta.week_challenge_done.includes(WEEK_K);
+
+  let html = `
+    <div class="page-header"><h1>${greet}, Ishaan</h1><p>${dayName}</p></div>`;
+
+  if (IS_WE) html += `<div class="weekend-banner"><div class="icon">🏖️</div><div><strong>Weekend Mode</strong> — Work tasks hidden. Rest, recover, enjoy.</div></div>`;
+
+  html += `<div class="score-row">
+    <div class="pill ${hPct>=.7?'pill-green':hPct>=.4?'pill-amber':'pill-red'}">🔥 ${habitsDone}/${HABITS.length} habits</div>
+    <div class="pill ${mPct===1?'pill-green':mPct>0?'pill-amber':'pill-red'}">🎯 ${mustDone}/${mustTotal} must-dos</div>
+    <div class="pill pill-blue">⚡ +${todayXP} XP today</div>
+  </div>`;
+
+  // Rival widget
+  html += rivalBriefingWidget(s);
+
+  // Weekly challenge widget
+  html += `<div class="challenge-card">
+    <div class="challenge-title">📆 This Week's Challenge ${cDone?'✅':''}</div>
+    <div class="challenge-text">${c.text}</div>
+    <div class="prog-wrap" style="margin-top:0;margin-bottom:8px"><div class="prog-fill ${cDone?'fill-green':'fill-blue'}" style="width:${cProg/c.goal*100}%"></div></div>
+    <div class="challenge-meta">${cProg} / ${c.goal} · ${cDone?`+${XP.challenge} XP earned 🏅`:`${XP.challenge} XP on completion`}</div>
+  </div>`;
+
+  // Top 3 must-dos
+  html += `<div class="card"><div class="card-title">🔴 Top 3 Must-Dos</div>`;
+  topMust.forEach(t=>{
+    const done=(s[TODAY]?.tasks||[]).includes(t.id);
+    html+=taskRowHTML(t,done,true);
+  });
+  html+=`</div>`;
+
+  // Habit snapshot
+  html+=`<div class="card"><div class="card-title">Today's Habits</div>`;
+  HABITS.forEach(h=>{
+    const done=!!(s[TODAY]?.habits?.[h.id]);
+    const streak=calcStreak(s,h.id);
+    const pb=s.meta.pb['streak_'+h.id]||0;
+    const isBest=streak>0&&streak>=pb;
+    html+=`<div class="habit-row">
+      <div class="hchk ${done?'done':''}" onclick="toggleHabit('${h.id}')">${done?'✓':''}</div>
+      <div class="habit-info">
+        <div class="habit-name">${h.emoji} ${h.name}${isBest&&streak>1?'<span class="trophy">🏆</span>':''}</div>
+        <div class="streak-line"><span style="color:${streakCol(streak)}">🔥 ${streak}d streak</span></div>
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // EOD button (show after 6pm)
+  if (NOW_H>=18 && !isClosed) {
+    html+=`<div class="card" style="text-align:center;padding:20px">
+      <div style="font-size:.8rem;color:var(--dim);margin-bottom:12px">Ready to wrap up today?</div>
+      <button class="btn-primary" onclick="closeDay()">🌙 Close the Day</button>
+    </div>`;
+  } else if (isClosed) {
+    html+=`<div class="card" style="background:var(--green-soft);border-color:var(--green);text-align:center;padding:16px">
+      <span style="color:var(--green);font-weight:700">✅ Day closed — great work today!</span>
+    </div>`;
+  }
+
+  return html;
+}
+
+// ─── HABITS PAGE ─────────────────────────────────────────────────────────────
+function pageHabits() {
+  const s = initMeta(load());
+  const hDone = HABITS.filter(h=>s[TODAY]?.habits?.[h.id]).length;
+  const pct = hDone/HABITS.length;
+  const shieldAvail = shieldAvailable(s);
+
+  let html=`
+    <div class="page-header"><h1>Habit Tracker</h1><p>Build the life you want, one day at a time.</p></div>
+    <div class="score-row">
+      <div class="pill ${pct>=.7?'pill-green':pct>=.4?'pill-amber':'pill-red'}">Today: ${hDone}/${HABITS.length}</div>
+      <div class="pill ${shieldAvail?'pill-amber':'pill-blue'}">${shieldAvail?'🛡️ Shield available':'🛡️ Shield used this week'}</div>
+    </div>
+    <div class="card"><div class="card-title">Streaks & Heatmap</div>`;
+
+  HABITS.forEach(h=>{
+    const done=!!(s[TODAY]?.habits?.[h.id]);
+    const streak=calcStreak(s,h.id);
+    const week=habitWeek7(s,h.id);
+    const wDone=week.filter(d=>d.done||d.shield).length;
+    const pb=s.meta.pb['streak_'+h.id]||0;
+    const isBest=streak>0&&streak>=pb&&pb>0;
+
+    html+=`<div class="habit-row">
+      <div class="hchk ${done?'done':''}" onclick="toggleHabit('${h.id}')">${done?'✓':''}</div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div class="habit-name">${h.emoji} ${h.name}${isBest?'<span class="trophy">🏆</span>':''}</div>
+          <div style="font-size:.78rem;font-weight:700;color:${streakCol(streak)}">🔥 ${streak}d</div>
+        </div>
+        <div class="heatmap" style="margin-top:7px">
+          ${week.map(d=>`<div class="hm-cell${d.done?' hm-done':''}${d.shield?' hm-protected':''}${d.isToday?' hm-today':''}" title="${d.k}"></div>`).join('')}
+          <span style="font-size:.63rem;color:var(--dim);margin-left:5px;align-self:center">${wDone}/7</span>
+        </div>
+        <div class="prog-wrap"><div class="prog-fill ${progColor(wDone/7)}" style="width:${wDone/7*100}%"></div></div>
+        ${!done&&streak>0&&shieldAvail?`<div style="margin-top:6px"><span style="font-size:.7rem;cursor:pointer;color:var(--amber);font-weight:600" onclick="useShield('${h.id}')">🛡️ Use shield to protect streak</span></div>`:''}
+      </div>
+    </div>`;
+  });
+
+  html+=`</div>`;
+  return html;
+}
+
+// ─── TASKS PAGE ───────────────────────────────────────────────────────────────
+function pageTasks() {
+  const s = initMeta(load());
+  const vt = visibleTasks();
+  const must=vt.filter(t=>t.priority==='must');
+  const should=vt.filter(t=>t.priority==='should');
+  const nice=vt.filter(t=>t.priority==='nice');
+  const allDone=vt.filter(t=>(s[TODAY]?.tasks||[]).includes(t.id)).length;
+
+  let html=`<div class="page-header"><h1>Today's Tasks</h1><p>${allDone}/${vt.length} completed${IS_WE?' · Weekend Mode 🏖️':''}</p></div>`;
+
+  if(must.length){html+=`<div class="priority-label"><span class="badge badge-must">🔴 MUST DO TODAY</span></div>`;must.forEach(t=>html+=taskRowHTML(t,(s[TODAY]?.tasks||[]).includes(t.id)));}
+  if(should.length){html+=`<div class="priority-label"><span class="badge badge-should">🟡 SHOULD DO TODAY</span></div>`;should.forEach(t=>html+=taskRowHTML(t,(s[TODAY]?.tasks||[]).includes(t.id)));}
+  if(nice.length){html+=`<div class="priority-label"><span class="badge badge-nice">🟢 NICE TO DO</span></div>`;nice.forEach(t=>html+=taskRowHTML(t,(s[TODAY]?.tasks||[]).includes(t.id)));}
+
+  return html;
+}
+
+function taskRowHTML(t, done, minimal=false) {
+  const xpAmt = XP[t.priority]||0;
+  return `<div class="task ${t.priority} ${done?'done':''}" onclick="toggleTask('${t.id}')">
+    <div class="chk">${done?'✓':''}</div>
+    <div class="task-info">
+      <div class="task-name">${t.emoji} ${t.name}</div>
+      ${t.desc&&!minimal?`<div class="task-meta">${t.desc}</div>`:''}
+    </div>
+    <div class="xp-tag">+${xpAmt} XP</div>
+  </div>`;
+}
+
+// ─── REVIEW PAGE ─────────────────────────────────────────────────────────────
+function pageReview() {
+  const s = initMeta(load());
+  const scores = weekDayScores(s);
+  const maxPct = Math.max(...scores.map(d=>d.pct), .05);
+  const hStats = HABITS.map(h=>{
+    const w=habitWeek7(s,h.id); const done=w.filter(d=>d.done).length; return {...h,done,pct:done/7};
+  });
+  const overall = hStats.reduce((a,h)=>a+h.pct,0)/hStats.length;
+  const best = [...hStats].sort((a,b)=>b.done-a.done)[0];
+  const c=getChallenge(), cProg=challengeProgress(s,c), cDone=s.meta.week_challenge_done.includes(WEEK_K);
+
+  // weekly XP total
+  const d=new Date(WEEK_K);
+  let weekXP=0;
+  for(let i=0;i<7;i++){weekXP+=calcTodayXP(s,d.toISOString().slice(0,10));d.setDate(d.getDate()+1);}
+
+  const barRows = scores.map(sc=>`
+    <div class="day-col">
+      <div class="day-bar-wrap"><div class="day-bar" style="height:${(sc.pct/maxPct)*72}px;background:${barColor(sc.pct)}"></div></div>
+      <div class="day-label">${sc.label}</div>
+    </div>`).join('');
+
+  let html=`<div class="page-header"><h1>Weekly Review</h1><p>How did this week go?</p></div>
+  <div class="week-grid">
+    <div class="stat-card"><div class="stat-num" style="color:${barColor(overall)}">${Math.round(overall*100)}%</div><div class="stat-label">Habit consistency</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent)">${weekXP}</div><div class="stat-label">XP earned this week</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--green)">${best.done}/7</div><div class="stat-label">Best: ${best.emoji} ${best.name}</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:${cDone?'var(--green)':'var(--amber)'}">${cProg}/${c.goal}</div><div class="stat-label">Challenge progress</div></div>
+  </div>
+  <div class="card"><div class="card-title">Daily Habit Score</div><div class="bars-row">${barRows}</div></div>
+  <div class="card"><div class="card-title">Habit Breakdown</div>`;
+
+  hStats.forEach(h=>{
+    const label=h.pct>=.7?'On track 🟢':h.pct>=.4?'Slipping 🟡':'Neglected 🔴';
+    html+=`<div style="margin-bottom:13px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:.85rem;font-weight:600">${h.emoji} ${h.name}</span>
+        <span style="font-size:.73rem;color:var(--dim)">${h.done}/7 · ${label}</span>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill ${progColor(h.pct)}" style="width:${h.pct*100}%"></div></div>
+    </div>`;
+  });
+
+  // Personal bests panel
+  html+=`</div><div class="card"><div class="card-title">🏆 Personal Bests</div>`;
+  HABITS.forEach(h=>{
+    const pb=s.meta.pb['streak_'+h.id]||0;
+    html+=`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.83rem">
+      <span>${h.emoji} ${h.name}</span><span style="font-weight:700;color:var(--accent)">🔥 ${pb}d best</span>
+    </div>`;
+  });
+  const maxTasks=s.meta.pb.max_tasks_day||0;
+  html+=`<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:.83rem">
+    <span>📋 Most tasks in a day</span><span style="font-weight:700;color:var(--accent)">${maxTasks}</span>
+  </div></div>`;
+
+  // WhatsApp summary (show every day, especially Sundays)
+  html+=`<div class="card">
+    <div class="card-title">📱 WhatsApp Weekly Summary</div>
+    <p style="font-size:.82rem;color:var(--dim);margin-bottom:12px">Generate a shareable summary of your week.</p>
+    <button class="btn-primary" onclick="showWASummary()" style="font-size:.82rem;padding:9px 20px">Generate summary</button>
+    <div id="wa-summary-area"></div>
+  </div>`;
+
+  return html;
+}
+
+// ─── FOCUS MODE PAGE ──────────────────────────────────────────────────────────
+function pageFocus() {
+  const s = initMeta(load());
+  const current = s.focus[MONTH_K] || null;
+  const mName = new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'});
+
+  let html=`<div class="page-header"><h1>Monthly Focus</h1><p>${mName} — Choose your character arc</p></div>
+  <div class="card"><div class="card-title">Pick Your Focus Mode</div>
+  <div class="focus-options">`;
+
+  FOCUS_MODES.forEach(m=>{
+    html+=`<div class="focus-btn ${current===m.id?'selected':''}" onclick="setFocus('${m.id}')">
+      <div style="font-size:1.4rem;margin-bottom:4px">${m.emoji}</div>
+      <div style="font-weight:700;font-size:.85rem">${m.label}</div>
+    </div>`;
+  });
+
+  html+=`</div>`;
+  if (current) {
+    const mode=FOCUS_MODES.find(m=>m.id===current);
+    html+=`<div style="margin-top:16px;padding:14px 16px;background:var(--accent-soft);border-radius:10px;font-size:.84rem;color:var(--accent)">
+      <strong>${mode.emoji} ${mode.label} active</strong><br><span style="opacity:.8">${mode.desc}</span>
+    </div>`;
+  }
+  html+=`</div>`;
+
+  // Explain scoring impact
+  html+=`<div class="card"><div class="card-title">How Focus Modes Work</div>
+    <div style="font-size:.84rem;color:var(--dim);line-height:1.7">
+      <p>🔴 <strong>Grind Mode</strong> — Job apps and Truvera tasks weight x2 in your daily score. Best when you need laser focus on the job hunt.</p>
+      <br><p>⚖️ <strong>Balance Mode</strong> — All habits and tasks score equally. Use this to maintain momentum without burning out.</p>
+      <br><p>🌿 <strong>Recharge Mode</strong> — Exercise, sleep, and wellness habits score x2. Use after intense weeks or when energy is low.</p>
+    </div>
+  </div>`;
+
+  return html;
+}
+
+// ─── RIVAL SYSTEM ────────────────────────────────────────────────────────────
+const PERSONALITIES = {
+  carl:    {id:'carl',    name:'Consistent Carl', emoji:'🧱', desc:'Hits 70% every single day. Never spikes, never crashes.',
+    score(dow,h){ return 0.70; }},
+  olivia:  {id:'olivia',  name:'Overachiever Olivia', emoji:'🚀', desc:'90%+ Mon–Wed, burns out by Friday.',
+    score(dow,h){ return [0,1,2].includes(dow)?0.92:[3].includes(dow)?0.70:[4].includes(dow)?0.50:0.30; }},
+  comeback:{id:'comeback',name:'Comeback Kid', emoji:'🔄', desc:'Starts the week badly, surges Thu–Sun.',
+    score(dow,h){ return [1,2].includes(dow)?0.30:[3].includes(dow)?0.55:[4,5,0].includes(dow)?0.88:0.75; }},
+};
+
+function initRival(s) {
+  if (!s.rival) s.rival = {name:'', personality:'', h2h:{wins:0,losses:0,draws:0}, eod_seen:[]};
+  return s;
+}
+
+function rivalScore(s, date) {
+  const r = s.rival;
+  if (!r?.personality) return 0;
+  const p = PERSONALITIES[r.personality];
+  const dow = new Date(date+'T12:00:00').getDay();
+  let base = p.score(dow);
+  // difficulty scaling: check last 4 weeks win rate
+  const ratio = rivalWinRatio(s);
+  if (ratio > 0.7)  base = Math.min(base + 0.08, 0.99); // user winning too much → rival harder
+  if (ratio < 0.3)  base = Math.max(base - 0.08, 0.15); // user losing too much → rival easier
+  // reactive: if user ahead, rival pushes back slightly
+  const userPct = userScoreForDate(s, date);
+  if (userPct > base + 0.1) base = Math.min(base + 0.05, 0.99);
+  // seed deterministic jitter per date so it doesn't change on reload
+  const seed = date.split('-').reduce((a,b)=>a+parseInt(b),0);
+  const jitter = ((seed * 9301 + 49297) % 233280) / 233280 * 0.08 - 0.04;
+  return Math.max(0, Math.min(1, base + jitter));
+}
+
+function userScoreForDate(s, date) {
+  const habits = HABITS.filter(h=>s[date]?.habits?.[h.id]).length;
+  const tasks  = (s[date]?.tasks||[]).length;
+  const maxTasks = TASKS.filter(t=>t.cat!=='weekend').length;
+  return (habits/HABITS.length * 0.6) + (Math.min(tasks,maxTasks)/maxTasks * 0.4);
+}
+
+function rivalWinRatio(s) {
+  const h = s.rival?.h2h || {wins:0,losses:0,draws:0};
+  const total = h.wins+h.losses+h.draws;
+  return total ? h.wins/total : 0.5;
+}
+
+// Weekly scores for rivalry
+function weekRivalScores(s) {
+  const d = new Date(WEEK_K), out = {you:0, rival:0, days:0};
+  for (let i=0;i<7;i++) {
+    const k = d.toISOString().slice(0,10);
+    if (k <= TODAY) {
+      out.you   += userScoreForDate(s,k);
+      out.rival += rivalScore(s,k);
+      out.days++;
+    }
+    d.setDate(d.getDate()+1);
+  }
+  return out;
+}
+
+// Rival messages by situation
+const RIVAL_MSGS = {
+  behind: [
+    "Still in bed?", "I already finished my workout.", "You checking this app or actually doing stuff?",
+    "Slow start. Typical.", "I'm two habits ahead. Just saying.",
+    "Some of us don't need a reminder to get going.", "Tick tock.",
+  ],
+  ahead: [
+    "Okay okay, not bad. Don't get used to it.", "Lucky day for you.",
+    "Fine. You're ahead. For now.", "Enjoy it while it lasts.",
+    "I'm just warming up.", "You got me today. Tomorrow's a different story.",
+  ],
+  eod_win: [
+    "Lucky. Tomorrow's mine.", "Enjoy the win. It won't happen twice.",
+    "I let you have that one.", "Fine. You earned it. Today.",
+    "Don't celebrate too long.", "Good day. Bet you can't repeat it.",
+  ],
+  eod_loss: [
+    "You really let me beat you today?", "That was embarrassing, honestly.",
+    "I barely tried and still won.", "You going to do something about this?",
+    "Same time tomorrow. Try harder.", "Not your best look.",
+  ],
+  eod_draw: [
+    "Not bad. Don't get comfortable.", "We'll call it even. For now.",
+    "You matched me. Barely.", "A draw. I expected more from both of us.",
+    "Neither of us wins today. That's on you.", "Tie goes to whoever shows up tomorrow.",
+  ],
+};
+
+function getRivalMsg(s, situation) {
+  const msgs = RIVAL_MSGS[situation] || RIVAL_MSGS.behind;
+  // pick based on date so it's stable per day but rotates
+  const seed = TODAY.replace(/-/g,'').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  return msgs[seed % msgs.length];
+}
+
+function rivalSituation(s) {
+  const you   = userScoreForDate(s, TODAY);
+  const rival = rivalScore(s, TODAY);
+  if (you > rival + 0.05) return 'ahead';
+  if (rival > you + 0.05) return 'behind';
+  return 'even';
+}
+
+// Record EOD h2h
+function recordEOD(s) {
+  const r = initRival(s).rival;
+  if (r.eod_seen.includes(TODAY)) return;
+  const you   = userScoreForDate(s, TODAY);
+  const rival = rivalScore(s, TODAY);
+  if (you > rival + 0.02)       r.h2h.wins++;
+  else if (rival > you + 0.02)  r.h2h.losses++;
+  else                          r.h2h.draws++;
+  r.eod_seen.push(TODAY);
+}
+
+// ─── RIVAL PAGES ──────────────────────────────────────────────────────────────
+function rivalSetupHTML() {
+  return `<div class="rival-setup">
+    <h2>⚔️ Set up your rival</h2>
+    <p>Name them. Pick their style. Then beat them every day.</p>
+    <input class="setup-input" id="rival-name-input" placeholder="Rival's name (e.g. Alex, Maya, The Bot...)" maxlength="24">
+    <div class="card-title" style="margin-bottom:10px">PICK A PERSONALITY</div>
+    <div class="personality-grid">
+      ${Object.values(PERSONALITIES).map(p=>`
+        <div class="personality-opt" id="opt-${p.id}" onclick="selectPersonality('${p.id}')">
+          <strong>${p.emoji} ${p.name}</strong>
+          <p>${p.desc}</p>
+        </div>`).join('')}
+    </div>
+    <button class="btn-primary" onclick="saveRivalSetup()">Start the rivalry →</button>
+  </div>`;
+}
+
+function selectPersonality(id) {
+  document.querySelectorAll('.personality-opt').forEach(el=>el.classList.remove('selected'));
+  document.getElementById('opt-'+id)?.classList.add('selected');
+  document.getElementById('opt-'+id)._selected = true;
+  window._selectedPersonality = id;
+}
+
+function saveRivalSetup() {
+  const name = document.getElementById('rival-name-input').value.trim();
+  const personality = window._selectedPersonality;
+  if (!name || !personality) { alert('Enter a name and pick a personality.'); return; }
+  const s = initRival(load());
+  s.rival.name = name;
+  s.rival.personality = personality;
+  save(s); renderPage();
+}
+
+function pageRival() {
+  const s = initRival(initMeta(load()));
+  if (!s.rival.name) return rivalSetupHTML();
+
+  const r = s.rival;
+  const p = PERSONALITIES[r.personality];
+  const youToday   = userScoreForDate(s, TODAY);
+  const rivalToday = rivalScore(s, TODAY);
+  const wk         = weekRivalScores(s);
+  const situation  = rivalSituation(s);
+  const msg        = getRivalMsg(s, situation);
+  const eodSit     = youToday > rivalToday+.02 ? 'eod_win' : rivalToday > youToday+.02 ? 'eod_loss' : 'eod_draw';
+  const eodMsg     = getRivalMsg(s, eodSit);
+  const showEod    = NOW_H >= 20;
+
+  // Today bar widths
+  const total = youToday + rivalToday || 0.01;
+  const youW   = Math.round(youToday/total*100);
+  const themW  = 100 - youW;
+
+  // Week bar
+  const wTotal = wk.you + wk.rival || 0.01;
+  const wYouW  = Math.round(wk.you/wTotal*100);
+
+  const h2h = r.h2h;
+  const isSunday = DOW === 0;
+
+  let html = `<div class="page-header"><h1>⚔️ Rivalry</h1><p>You vs ${r.name} · ${p.emoji} ${p.name}</p></div>`;
+
+  // Today head-to-head
+  html += `<div class="rivalry-bar">
+    <div class="rivalry-header">
+      <div class="rivalry-name">Today</div>
+      <div style="font-size:.72rem;color:var(--dim)">${new Date().toLocaleDateString('en-US',{weekday:'long'})}</div>
+    </div>
+    <div class="rivalry-scores">
+      <div><div class="rv-score" style="color:var(--accent)">${Math.round(youToday*100)}%</div><div class="rv-label">You</div></div>
+      <div class="rv-vs">VS</div>
+      <div style="text-align:right"><div class="rv-score" style="color:var(--red)">${Math.round(rivalToday*100)}%</div><div class="rv-label">${r.name}</div></div>
+    </div>
+    <div class="rivalry-track">
+      <div class="rv-you" style="width:${youW}%"></div>
+      <div class="rv-them" style="width:${themW}%"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px;align-items:flex-start">
+      <div class="rival-avatar">${p.emoji}</div>
+      <div class="chat-bubble" data-name="${r.name}">${msg}</div>
+    </div>
+  </div>`;
+
+  // This week
+  html += `<div class="rivalry-bar">
+    <div class="rivalry-header">
+      <div class="rivalry-name">This Week (${wk.days} days)</div>
+    </div>
+    <div class="rivalry-scores">
+      <div><div class="rv-score" style="color:var(--accent)">${wk.days?Math.round(wk.you/wk.days*100):0}%</div><div class="rv-label">You avg</div></div>
+      <div class="rv-vs">VS</div>
+      <div style="text-align:right"><div class="rv-score" style="color:var(--red)">${wk.days?Math.round(wk.rival/wk.days*100):0}%</div><div class="rv-label">${r.name} avg</div></div>
+    </div>
+    <div class="rivalry-track">
+      <div class="rv-you" style="width:${wYouW}%"></div>
+      <div class="rv-them" style="width:${100-wYouW}%"></div>
+    </div>
+  </div>`;
+
+  // All-time h2h
+  html += `<div class="card">
+    <div class="card-title">ALL-TIME HEAD-TO-HEAD</div>
+    <div class="h2h-record">You ${h2h.wins} – ${h2h.losses} ${r.name}</div>
+    <div style="font-size:.75rem;color:var(--dim)">${h2h.draws} draw${h2h.draws!==1?'s':''} · ${h2h.wins+h2h.losses+h2h.draws} days played</div>
+  </div>`;
+
+  // End-of-day rival message
+  if (showEod) {
+    html += `<div class="rivalry-bar">
+      <div class="rivalry-name" style="margin-bottom:10px">End of Day</div>
+      <div style="display:flex;gap:10px;align-items:flex-start">
+        <div class="rival-avatar">${p.emoji}</div>
+        <div class="chat-bubble" data-name="${r.name}">${eodMsg}</div>
+      </div>
+    </div>`;
+  }
+
+  // Sunday weekly result
+  if (isSunday) {
+    const youWon = wk.you > wk.rival;
+    const tied   = Math.abs(wk.you-wk.rival) < 0.05 * wk.days;
+    html += `<div class="wk-result-card">
+      <div style="font-size:2rem;margin-bottom:8px">${youWon?'🏆':tied?'🤝':'💀'}</div>
+      <h2>${youWon?'You won the week':tied?'Dead even':r.name+' won the week'}</h2>
+      <p>${youWon?`${r.name} didn't stand a chance.`:tied?`Too close to call.`:`Time to get serious next week.`}</p>
+      <div class="h2h-record">You ${h2h.wins} – ${h2h.losses} ${r.name}</div>
+      <div style="font-size:.8rem;opacity:.7;margin-top:4px">All-time record · ${h2h.draws} draws</div>
+    </div>`;
+  }
+
+  // Reset rival option
+  html += `<div style="text-align:center;margin-top:8px"><span style="font-size:.75rem;color:var(--dim);cursor:pointer" onclick="resetRival()">Change rival →</span></div>`;
+
+  return html;
+}
+
+function resetRival() {
+  const s = initRival(load());
+  s.rival = {name:'',personality:'',h2h:{wins:0,losses:0,draws:0},eod_seen:[]};
+  save(s); renderPage();
+}
+
+// ─── Rivalry bar widget for Briefing page ─────────────────────────────────────
+function rivalBriefingWidget(s) {
+  if (!s.rival?.name) return '';
+  const r = s.rival;
+  const p = PERSONALITIES[r.personality];
+  const youToday   = userScoreForDate(s, TODAY);
+  const rivalToday = rivalScore(s, TODAY);
+  const total = youToday + rivalToday || 0.01;
+  const youW  = Math.round(youToday/total*100);
+  const sit   = rivalSituation(s);
+  const msg   = getRivalMsg(s, sit);
+  return `<div class="rivalry-bar" style="margin-bottom:16px">
+    <div class="rivalry-header">
+      <div class="rivalry-name">⚔️ vs ${r.name}</div>
+      <span style="font-size:.72rem;color:${youToday>rivalToday?'var(--green)':youToday<rivalToday?'var(--red)':'var(--amber)'}">${youToday>rivalToday?'You\'re ahead':'You\'re behind'}</span>
+    </div>
+    <div class="rivalry-track" style="margin-bottom:8px">
+      <div class="rv-you" style="width:${youW}%"></div>
+      <div class="rv-them" style="width:${100-youW}%"></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="rival-avatar" style="width:24px;height:24px;font-size:.8rem">${p.emoji}</div>
+      <div style="font-size:.8rem;color:var(--dim);font-style:italic">"${msg}"</div>
+    </div>
+  </div>`;
+}
+
+// ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
+const NOTIF_8AM = [
+  "I'm already up. Are you?","First habit done. What about you?","Today's mine unless you do something about it.",
+  "Clock's ticking. I'm not waiting.","Rise and grind. Or don't. Your loss.",
+  "Already checked off two things. You?","Morning. Don't waste it.",
+  "I started before you woke up.","Every day you sleep in, I get further ahead.",
+  "Gym's done. Coffee's done. You still in bed?",
+];
+const NOTIF_1PM = (you, rival, name) => [
+  `Halfway through the day. You're at ${you}. I'm at ${rival}. Pick it up.`,
+  `${you} done so far. I've got ${rival}. This is why you lose.`,
+  `Midday check: you ${you}, ${name} ${rival}. Still time to turn it around.`,
+  `${rival} checked in. You only got ${you}. Typical afternoon slump.`,
+];
+const NOTIF_9PM = [
+  "You going to let today slip? One habit still counts.",
+  "Close the day properly. Don't just abandon it.",
+  "Still time. One thing. Just one.",
+  "Don't let me win by default.",
+  "Last call. Do something.",
+];
+
+function requestNotifPermission() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') Notification.requestPermission();
+}
+
+function scheduleNotifications() {
+  const s = initMeta(initRival(load()));
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (s.meta.dnd) return;
+
+  const rivalName = s.rival?.name || 'Rival';
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const nowMin = h*60+m;
+
+  function sendAt(targetMin, body) {
+    const diff = (targetMin - nowMin) * 60 * 1000;
+    if (diff > 0 && diff < 24*60*60*1000) {
+      setTimeout(()=>{
+        if (Notification.permission==='granted' && !initMeta(load()).meta.dnd) {
+          new Notification(rivalName, {body, icon:'', tag: 'rival-'+targetMin});
+        }
+      }, diff);
+    }
+  }
+
+  const seed = TODAY.replace(/-/g,'').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  sendAt(8*60,  NOTIF_8AM[seed % NOTIF_8AM.length]);
+  // 1pm: compute scores
+  const you   = Math.round(userScoreForDate(s,TODAY)*100)+'%';
+  const rival = Math.round(rivalScore(s,TODAY)*100)+'%';
+  const msgs1pm = NOTIF_1PM(you, rival, rivalName);
+  sendAt(13*60, msgs1pm[seed % msgs1pm.length]);
+  sendAt(21*60, NOTIF_9PM[seed % NOTIF_9PM.length]);
+}
+
+function toggleDND() {
+  const s = initMeta(load());
+  s.meta.dnd = !s.meta.dnd;
+  save(s); renderPage();
+}
+
+// ─── WHATSAPP SUMMARY ─────────────────────────────────────────────────────────
+function generateWASummary(s) {
+  const scores = weekDayScores(s);
+  const overall = Math.round(scores.reduce((a,b)=>a+b.pct,0)/7*100);
+
+  // last week score from meta
+  const lastWeekPct = s.meta.lastWeekPct || 0;
+
+  const hStats = HABITS.map(h=>{const w=habitWeek7(s,h.id);const done=w.filter(d=>d.done).length;return{...h,done};});
+  const best  = [...hStats].sort((a,b)=>b.done-a.done)[0];
+  const worst = [...hStats].sort((a,b)=>a.done-b.done)[0];
+
+  const wk = weekRivalScores(s);
+  const rivalName = s.rival?.name || 'Rival';
+  let rivalLine = '';
+  if (s.rival?.name) {
+    const youDays = scores.filter((sc,i)=>{
+      const d=new Date(WEEK_K);d.setDate(d.getDate()+i);
+      return sc.pct > rivalScore(s,d.toISOString().slice(0,10));
+    }).length;
+    rivalLine = `\nRival result: ${youDays > 3.5 ? '✅ I won' : '❌ They won'} ${youDays}–${7-youDays} this week`;
+  }
+
+  const focusMode = s.focus?.[MONTH_K];
+  const focusName = FOCUS_MODES.find(m=>m.id===focusMode)?.label || 'Balance Mode';
+
+  // Week number
+  const jan1 = new Date(new Date().getFullYear(),0,1);
+  const weekNum = Math.ceil((((new Date())-jan1)/86400000 + jan1.getDay()+1)/7);
+
+  const trend = overall > lastWeekPct ? `up from ${lastWeekPct}%` : overall < lastWeekPct ? `down from ${lastWeekPct}%` : 'same as last week';
+
+  const msg = `Week ${weekNum} done. ✅
+
+Score: ${overall}% (${trend})
+Best habit: ${best.emoji} ${best.name} — ${best.done}/7 days
+Needs work: ${worst.emoji} ${worst.name} — ${worst.done}/7 days${rivalLine}
+Next week focus: ${focusName}
+
+Onwards. 💪`;
+
+  // save this week's score for next week's comparison
+  s.meta.lastWeekPct = overall;
+  save(s);
+
+  return msg;
+}
+
+function showWASummary() {
+  const s = initMeta(initRival(load()));
+  const msg = generateWASummary(s);
+  const el = document.getElementById('wa-summary-area');
+  if (el) {
+    el.innerHTML = `<div class="wa-box" id="wa-text">${msg}</div>
+      <button class="copy-btn" onclick="copyWA()">📋 Copy message</button>`;
+  }
+}
+
+function copyWA() {
+  const text = document.getElementById('wa-text')?.innerText || '';
+  navigator.clipboard.writeText(text).then(()=>{
+    document.querySelector('.copy-btn').textContent = '✅ Copied!';
+    setTimeout(()=>{ const b=document.querySelector('.copy-btn'); if(b) b.textContent='📋 Copy message'; },2000);
+  });
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+const s0=initMeta(initRival(load())); applyTheme(levelFor(s0.meta.xp));
+// Record EOD h2h if after 11pm
+if (NOW_H >= 23) { const se = initRival(initMeta(load())); recordEOD(se); save(se); }
+requestNotifPermission();
+scheduleNotifications();
+renderPage();
+</script>
+</body>
+</html>
